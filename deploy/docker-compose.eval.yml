@@ -1,0 +1,27 @@
+# Eval overlay: a separate project (own DB volume) on the fixture vault, with shifted ports so it
+# can run next to the dev stack: the retrieval suite (`make eval-retrieval`) and the full runner
+# (`make eval`). The fixture is mounted read-only: the runner copies it to /tmp (tmpfs) before
+# every agent case and writes only there.
+#   docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.eval.yml up -d
+name: notes-ai-eval
+
+services:
+  api:
+    environment:
+      # The eval web UI is on :15173 (below), so allow that browser origin.
+      ALLOWED_ORIGINS: http://localhost:15173,http://127.0.0.1:15173
+    volumes: !override
+      - ../config:/app/config:ro
+      - ../evals:/app/evals:ro
+      - ../evals/fixtures/vault:/vault:ro
+  mcp:
+    ports: !override ["127.0.0.1:18765:8765"]
+    volumes: !override
+      - ../config:/app/config:ro
+      - ../evals/fixtures/vault:/vault:ro
+  ingest:
+    volumes: !override
+      - ../config:/app/config:ro
+      - ../evals/fixtures/vault:/vault:ro
+  web:
+    ports: !override ["127.0.0.1:15173:5173"]

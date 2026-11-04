@@ -1,0 +1,26 @@
+# Cross-encoder reranker for the GPU host (the machine that runs Ollama, dev: 192.168.0.50).
+# On CPU, bge-reranker-v2-m3 takes ~1.9 s per (query, chunk) pair, far over the 5 s budget for
+# 40 candidates (ARCHITECTURE §4.1), so it runs next to the GPU instead. Start it on that host:
+#   docker compose -f docker-compose.yml up -d
+# and set RERANK_URL=http://<gpu-host>:8080 in the notes-ai .env.
+# Needs the NVIDIA Container Toolkit. Like Ollama it is plain HTTP on the LAN (§4.3).
+name: notes-ai-reranker
+
+services:
+  reranker:
+    image: ghcr.io/huggingface/text-embeddings-inference:1.8
+    command: ["--model-id", "BAAI/bge-reranker-v2-m3", "--port", "80"]
+    ports: ["8080:80"]
+    volumes:
+      - hf-cache:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  hf-cache:

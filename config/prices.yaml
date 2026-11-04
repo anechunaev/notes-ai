@@ -1,0 +1,5 @@
+# USD per 1M tokens, used by the run recorder (M5). Local models cost $0; GPU-seconds are
+# recorded separately from Ollama's eval_duration + prompt_eval_duration.
+models:
+  "ollama:gpt-oss:20b": { input: 0.0, output: 0.0 }
+  "ollama:bge-m3": { input: 0.0, output: 0.0 }

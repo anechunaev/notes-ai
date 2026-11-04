@@ -1,0 +1,42 @@
+# p95 time-to-first-answer-token per route on the dev hardware (M6, §5.1), `make perf`.
+# Measured from `runs.ttft_ms` (the user message is taken → the first answer token streams),
+# with warm models, one question per session, on the fixture vault. Ten questions per route:
+# p95 by nearest rank is close to the maximum, which is the point.
+targets_ms:
+  chat: 3000
+  retrieve: 6000
+  act: 8000
+questions:
+  chat:
+    - Hi! What can you help me with?
+    - Thanks, that was useful.
+    - Say hello in Spanish.
+    - What's a good way to phrase "let's sync tomorrow" more formally?
+    - Can you explain what a wikilink is in one sentence?
+    - Good morning!
+    - Give me a two-word title for a note about sourdough.
+    - What does "TL;DR" mean?
+    - How do you write a Markdown table header?
+    - Thanks, bye.
+  retrieve:
+    - Do I have notes about video game ideas?
+    - Which unit in Lantern Tactics can dig tunnels, and what is its light radius?
+    - What's the budget ceiling for the kitchen renovation?
+    - Who is the electrician for the kitchen and when are they available?
+    - How long is the Alps bike trip and where does it start and end?
+    - What was the root cause of the cache stampede incident?
+    - How long should the borscht broth cook?
+    - What's the next book club book and when do we meet?
+    - What did we decide in the most recent roadmap meeting?
+    - What's on my current shopping list for household items?
+  act:
+    - Create a note called Inbox/Perf 1.md with the text "first".
+    - Create a note called Inbox/Perf 2.md that lists three kinds of tea.
+    - List the notes in my Recipes folder.
+    - Create a note Inbox/Perf 3.md with a heading "Ideas" and one bullet.
+    - Read Welcome.md and tell me its first line.
+    - Create a note called Inbox/Perf 4.md saying "call the plumber".
+    - List the notes in the Lists folder.
+    - Create a note Inbox/Perf 5.md with a short packing list for a weekend.
+    - Read TODO.md and tell me how many items it has.
+    - Create a note called Inbox/Perf 6.md with the word "done".

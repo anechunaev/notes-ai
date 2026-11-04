@@ -1,0 +1,74 @@
+# Non-secret defaults (ARCHITECTURE §6). Environment variables override every key here.
+vault_root: /vault
+exclude_globs: []
+
+llm_provider: ollama
+llm_base_url: http://192.168.0.50:11434
+chat_model: gpt-oss:20b
+embed_model: bge-m3
+embed_dim: 1024
+rerank_url: http://192.168.0.50:8080
+rerank_enabled: true       # false: skip reranking (RRF order), e.g. when VRAM is tight
+num_ctx: 32768
+
+# Timeouts and retries (§4.1). Retries only for idempotent calls and retryable errors.
+llm_first_token_timeout: 30s
+llm_timeout: 120s
+router_timeout: 20s        # route, query rewrite, session summaries
+tool_timeout: 10s          # read tools and write previews (applying a write is never cut off)
+retry_attempts: 3
+retry_base: 500ms          # full-jitter backoff: uniform(0, min(retry_max, base · 2^n))
+retry_max: 8s
+prewarm: true              # load the chat model and the embedder when the api starts
+
+retrieval_k: 8
+rerank_depth: 40
+rrf_k: 60
+rerank_min_candidates: 8   # skip the rerank call at or below this many candidates
+max_chunks_per_note: 3
+folder_expand_enabled: true  # add sibling notes of matched folders (one folder = one project)
+folder_expand_max_folders: 3
+folder_expand_per_folder: 6
+evidence_max: 16           # ranked chunks + folder siblings passed to the model
+
+chunk_max_tokens: 400      # counted with the embedding model's tokenizer
+chunk_overlap: 0.12
+embed_batch_size: 32
+
+ingest_debounce: 1s
+move_window: 3s            # deletes wait this long so a rename's new path keeps the note id
+mass_delete_ratio: 0.2     # hold deletes when more than this share of notes vanish at once...
+mass_delete_min: 5         # ...and at least this many
+folder_summaries_enabled: true  # one summary_model call per changed folder
+folder_summary_debounce: 30s
+
+max_steps: 12
+max_writes: 5
+approval_ttl: 24h
+reconcile_interval: 10m
+
+# Retention (§2.6, §3.1), applied every retention_interval by api/mcp (one at a time).
+versions_keep: 20          # versions per note kept regardless of age...
+versions_min_age: 30d      # ...and younger ones are kept too
+trash_ttl: 30d             # trashed files are purged from .notes-ai/trash after this
+run_retention: 90d         # step records; runs and their evidence stay
+events_retention: 30d
+jobs_retention: 7d
+retention_interval: 1h
+
+chat_temperature: 0.2
+keep_alive: 30m            # keep Ollama models loaded between turns
+history_turns: 10          # user/assistant pairs passed verbatim to the model
+history_min_turns: 2       # the verbatim window shrinks to this when over the context budget
+context_budget_ratio: 0.6  # of num_ctx for history; older turns become the session summary
+tool_output_max_chars: 8000
+run_stale_after: 60s       # a `running` run with no heartbeat this long is resumed (once)
+shutdown_grace: 20s        # SIGTERM: runs stop at the next graph step; later ones are cut off
+web_session_ttl: 30d
+
+mcp_approval_wait: 10m     # an MCP call waits this long for an approval, then returns waiting_approval
+public_web_url: http://127.0.0.1:5173  # session links in MCP results
+rate_chat_per_min: 20      # per client, per process (api and mcp each)
+rate_tools_per_min: 120
+max_runs_per_client: 2     # per process
+max_runs_global: 4         # across all processes (advisory-lock slots): the GPU is shared

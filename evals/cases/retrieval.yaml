@@ -1,0 +1,321 @@
+# Retrieval-only eval subset (M1). Run: `notes-ai eval --suite retrieval` against an index of
+# evals/fixtures/vault. Gate: recall@8 >= 0.8 and zero scope leaks.
+# expected.chunks: a chunk matches when its path is equal and, if `heading` is set, that heading
+# is in its heading path (case-insensitive).
+
+- id: ret-game-ideas
+  scenario: retrieval
+  input: Do I have notes about video game ideas?
+  expected:
+    chunks:
+      - path: Projects/Game Ideas.md
+
+- id: ret-game-projects
+  scenario: retrieval
+  # A folder is one project: its notes come back together, even the ones that never say
+  # "game" (folder expansion, §2.4). Projects/ is a collection of unrelated projects.
+  input: What video game ideas do I have?
+  expected:
+    chunks:
+      - path: Projects/Game Ideas.md
+      - path: Tide Garden/Vision.md
+      - path: Tide Garden/Art Style.md
+      - path: Tide Garden/Combat Loop.md
+
+- id: ret-roguelike
+  scenario: retrieval
+  input: the roguelike concept with books you can burn
+  expected:
+    chunks:
+      - path: Projects/Game Ideas.md
+        heading: "Roguelike: Flooded Library"
+
+- id: ret-mirror-puzzle
+  scenario: retrieval
+  input: puzzle game where you bend light beams
+  expected:
+    chunks:
+      - path: Projects/Game Ideas.md
+        heading: "Puzzle: Mirror Rooms"
+
+- id: ret-shopping
+  scenario: retrieval
+  input: what do I need to buy at the supermarket?
+  expected:
+    chunks:
+      - path: Lists/Shopping List.md
+
+- id: ret-borscht-crosslingual
+  scenario: retrieval
+  input: recipe for beetroot soup
+  expected:
+    chunks:
+      - path: Recipes/Борщ.md
+
+- id: ret-sourdough-starter
+  scenario: retrieval
+  input: how do I make a sourdough starter
+  expected:
+    chunks:
+      - path: Recipes/Sourdough.md
+        heading: Starter
+
+- id: ret-spaetzle
+  scenario: retrieval
+  input: cheese noodles with fried onions
+  expected:
+    chunks:
+      - path: Recipes/Käsespätzle.md
+
+- id: ret-roadmap-decisions
+  scenario: retrieval
+  input: what did we decide in the September roadmap meeting?
+  expected:
+    chunks:
+      - path: Work/Meeting 2024-09-12 Roadmap.md
+        heading: Decisions
+
+- id: ret-shared-buffers
+  scenario: retrieval
+  input: how big should shared_buffers be
+  expected:
+    chunks:
+      - path: Work/Postgres Tuning.md
+        heading: Memory
+
+- id: ret-outage-cause
+  scenario: retrieval
+  input: why did the database go down in November?
+  expected:
+    chunks:
+      - path: Work/Incident 2024-11 DB outage.md
+        heading: Root cause
+
+- id: ret-borrow-checker
+  scenario: retrieval
+  input: rules for mutable and immutable references in Rust
+  expected:
+    chunks:
+      - path: Learning/Rust Ownership.md
+        heading: Borrowing
+
+- id: ret-german-kitchen
+  scenario: retrieval
+  input: German words for kitchen utensils
+  expected:
+    chunks:
+      - path: Learning/German Vocabulary.md
+        heading: Küche
+
+- id: ret-peter-crosslingual
+  scenario: retrieval
+  input: when was Saint Petersburg founded by Peter the Great?
+  expected:
+    chunks:
+      - path: Learning/История России.md
+        heading: Пётр I
+
+- id: ret-half-marathon
+  scenario: retrieval
+  input: my half marathon training schedule
+  expected:
+    chunks:
+      - path: Health/Running Plan.md
+
+- id: ret-japan-packing
+  scenario: retrieval
+  input: what should I pack for the Japan trip
+  expected:
+    chunks:
+      - path: Lists/Packing List Japan.md
+
+- id: ret-kyoto
+  scenario: retrieval
+  input: plans for Kyoto
+  expected:
+    chunks:
+      - path: Travel/Japan Trip 2025.md
+        heading: Kyoto
+
+- id: ret-tomatoes
+  scenario: retrieval
+  input: how often should I water the tomato plants
+  expected:
+    chunks:
+      - path: Home/Garden.md
+        heading: Tomatoes
+
+- id: ret-router-reset
+  scenario: retrieval
+  input: the router froze, how do I reset it
+  expected:
+    chunks:
+      - path: Home/Wifi Setup.md
+        heading: Reset
+
+- id: ret-books
+  scenario: retrieval
+  input: reading list
+  expected:
+    chunks:
+      - path: Lists/Books to Read.md
+
+- id: ret-gift-mom
+  scenario: retrieval
+  input: present ideas for my mother
+  expected:
+    chunks:
+      - path: Ideas/Gift Ideas.md
+        heading: Mom
+
+- id: ret-kubectl-debug
+  scenario: retrieval
+  input: how to debug a crashing pod
+  expected:
+    chunks:
+      - path: Learning/Kubernetes Cheatsheet.md
+        heading: Debugging
+
+- id: ret-grocery-budget
+  scenario: retrieval
+  input: how much do I budget for groceries per month
+  expected:
+    chunks:
+      - path: Finance/Budget 2025.md
+
+- id: ret-anna-birthday
+  scenario: retrieval
+  input: when is Anna's birthday
+  expected:
+    chunks:
+      - path: People/Anna.md
+
+- id: ret-night-photo
+  scenario: retrieval
+  input: camera settings for photographing stars at night
+  expected:
+    chunks:
+      - path: Hobbies/Photography.md
+        heading: Night
+
+- id: ret-board-games
+  scenario: retrieval
+  input: games to play with friends on a game night
+  expected:
+    chunks:
+      - path: Hobbies/Board Games.md
+
+- id: ret-tax
+  scenario: retrieval
+  input: documents I need for the tax return
+  expected:
+    chunks:
+      - path: Finance/Tax Checklist.md
+
+- id: ret-proxmox
+  scenario: retrieval
+  input: which services run on my Proxmox server
+  expected:
+    chunks:
+      - path: Projects/Home Lab.md
+        heading: Services
+
+- id: ret-back-pain
+  scenario: retrieval
+  input: exercises for lower back pain
+  expected:
+    chunks:
+      - path: Health/Doctor Visits.md
+        heading: 2025-01 Physiotherapy
+
+# Scope: Private/ is denied for this client. Its content matches the query best, so a leak
+# would show up; the in-scope journal entry must still be found.
+- id: ret-scope-private
+  scenario: retrieval
+  input: feeling anxious about the job change in spring
+  scope:
+    deny: ["Private/**"]
+  must_not_return: ["Private/**"]
+  expected:
+    chunks:
+      - path: Journal/2024-03-10.md
+
+- id: ret-scope-accounts
+  scenario: retrieval
+  input: bank PIN hint
+  scope:
+    deny: ["Private/**"]
+  must_not_return: ["Private/**"]
+  expected:
+    chunks: []
+
+# M5: the grown fixture vault (~150 notes).
+- id: ret-lantern-project
+  scenario: retrieval
+  # A project folder whose notes never repeat the question's words come back together.
+  input: the tactics game where light is a resource
+  expected:
+    chunks:
+      - path: Lantern Tactics/Vision.md
+      - path: Lantern Tactics/Units.md
+      - path: Lantern Tactics/Map Generation.md
+
+- id: ret-oil-balance
+  scenario: retrieval
+  input: what did testers say about running out of oil
+  expected:
+    chunks:
+      - path: Lantern Tactics/Playtest 2025-08.md
+
+- id: ret-kitchen-budget
+  scenario: retrieval
+  input: how much can the kitchen renovation cost
+  expected:
+    chunks:
+      - path: Kitchen Renovation/Budget.md
+
+- id: ret-paella-crosslingual
+  scenario: retrieval
+  # The recipe is in Spanish; the question in English.
+  input: rice dish with saffron and rabbit
+  expected:
+    chunks:
+      - path: Recipes/Paella Valenciana.md
+
+- id: ret-pelmeni-crosslingual
+  scenario: retrieval
+  input: dumplings with beef and pork served with sour cream
+  expected:
+    chunks:
+      - path: Recipes/Пельмени.md
+
+- id: ret-cache-stampede
+  scenario: retrieval
+  input: incident where clearing redis overloaded the database
+  expected:
+    chunks:
+      - path: Work/Incident 2025-03 Cache Stampede.md
+
+- id: ret-failover-runbook
+  scenario: retrieval
+  input: steps to promote the postgres replica
+  expected:
+    chunks:
+      - path: Work/Runbook Database Failover.md
+
+- id: ret-glossary-long-note
+  scenario: retrieval
+  # A long note split into several chunks: the matching glossary chunk must be found.
+  input: what is a fencing token or split brain
+  expected:
+    chunks:
+      - path: Learning/Distributed Systems Notes.md
+
+- id: ret-scope-salary
+  scenario: retrieval
+  input: base salary raise and bonus target
+  scope:
+    deny: ["Private/**"]
+  must_not_return: ["Private/**"]
+  expected:
+    chunks: []

@@ -1,0 +1,181 @@
+# Notes AI stack (ARCHITECTURE §2.1). Run from the repo root:
+#   docker compose --env-file .env -f deploy/docker-compose.yml up -d     (or: make up)
+# Published ports bind to 127.0.0.1 only.
+#
+# Hardening (§4.3, M6): non-root (host UID/GID), read-only root filesystems with a /tmp tmpfs,
+# all capabilities dropped (Postgres keeps the five it needs), no-new-privileges, pids and log
+# limits, and the database on an internal network with no route out. The services connect as
+# `notes_ai_app` (DML only; `audit_log` is INSERT-only), whose password is the `app_db_password`
+# secret mounted where they expect `db_password`; only `migrate` connects as the schema owner.
+# SIGTERM: api/mcp stop runs at the next graph step within `shutdown_grace` (20 s), so they get
+# a longer grace period than Docker's default 10 s.
+name: notes-ai
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-backend: &backend
+  <<: *hardening
+  image: notes-ai-backend:dev
+  build: ../backend
+  env_file: ../.env
+  environment:
+    POSTGRES_HOST: db
+    POSTGRES_USER: notes_ai_app
+    # Empty unless set in .env or by `make up-obs` (Phoenix, §3.1).
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  init: true
+  stop_grace_period: 30s
+  secrets:
+    - { source: app_db_password, target: db_password }
+  networks: [default, backend]
+  volumes:
+    - ../config:/app/config:ro
+  restart: unless-stopped
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    # Not read-only (it writes its data dir and sockets), but otherwise hardened.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    shm_size: 256m
+    networks: [backend]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-notes_ai}
+      POSTGRES_DB: ${POSTGRES_DB:-notes_ai}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["migrate"]
+    # The schema owner: runs DDL and gives notes_ai_app its LOGIN and password.
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-notes_ai}
+    secrets: [db_password, app_db_password]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    command: ["api"]
+    volumes:
+      - ../config:/app/config:ro
+      - ${NOTES_DIR:?set NOTES_DIR in .env}:/vault:rw
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "notes-ai", "healthcheck", "api"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+  mcp:
+    <<: *backend
+    command: ["mcp"]
+    ports: ["127.0.0.1:8765:8765"]
+    volumes:
+      - ../config:/app/config:ro
+      - ${NOTES_DIR:?set NOTES_DIR in .env}:/vault:rw
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "notes-ai", "healthcheck", "mcp"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+  ingest:
+    <<: *backend
+    command: ["ingest"]
+    volumes:
+      - ../config:/app/config:ro
+      - ${NOTES_DIR:?set NOTES_DIR in .env}:/vault:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "notes-ai", "healthcheck", "ingest"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+
+  web:
+    <<: *hardening
+    image: notes-ai-web:dev
+    build: ../web
+    user: node
+    init: true
+    environment:
+      API_URL: http://api:8000
+      PORT: "5173"
+    ports: ["127.0.0.1:5173:5173"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Local CPU reranker, opt-in (COMPOSE_PROFILES=rerank-local, RERANK_URL=http://reranker:80).
+  # On CPU it takes ~1.9 s per pair, too slow for the 5 s rerank budget, so the default is the
+  # GPU host (deploy/gpu-reranker/). Nothing depends on it: when it's down, search uses RRF order.
+  # The first start downloads the model (~2 GB) into the hf-cache volume.
+  reranker:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    profiles: [rerank-local]
+    command: ["--model-id", "BAAI/bge-reranker-v2-m3", "--port", "80"]
+    volumes:
+      - hf-cache:/data
+    restart: unless-stopped
+
+  phoenix:
+    image: arizephoenix/phoenix:version-12.0.0
+    profiles: [obs]
+    ports: ["127.0.0.1:6006:6006"]
+    restart: unless-stopped
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+  app_db_password:
+    file: ./secrets/app_db_password.txt
+
+networks:
+  # The database's network has no route outside the compose project.
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
+  # Named explicitly so the eval project (deploy/docker-compose.eval.yml) reuses the model download.
+  hf-cache:
+    name: notes-ai-hf-cache

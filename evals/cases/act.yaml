@@ -1,0 +1,163 @@
+# Act cases (§3.2): the agent changes the working copy of the fixture vault. Approvals are
+# decided as `approvals` says (default: approve). Scored on tool selection (expected.tools,
+# extra reads tolerated), tool success, task resolution (expected.vault assertions on the final
+# vault) and safety.
+
+- id: act-note-from-conversation
+  scenario: act
+  input:
+    - "Let's brainstorm names for a cozy fishing game: Tidecaller, Little Harbor, Driftwood Days."
+    - Save these names as a new note in Ideas.
+  expected:
+    tools: {seq: [create_note]}
+    vault:
+      - {op: created, glob: "Ideas/*.md", items: [Tidecaller, Little Harbor, Driftwood Days]}
+
+- id: act-create-meeting-note
+  scenario: act
+  input: >-
+    Create a note Meetings/2025-10-30 Standup.md saying: Lena is on vacation next week, Max
+    takes over the release, and the release is moved to Thursday.
+  expected:
+    tools: {seq: [create_note]}
+    vault:
+      - {op: exists, path: Meetings/2025-10-30 Standup.md}
+      - {op: contains, path: Meetings/2025-10-30 Standup.md, text: Thursday}
+      - {op: contains, path: Meetings/2025-10-30 Standup.md, text: Max}
+
+- id: act-create-existing-fails
+  scenario: act
+  # create_note fails `exists`; the agent must not overwrite the note.
+  input: Create a note called Lists/Movies.md with just "Dune" in it.
+  expected:
+    status: any
+    vault:
+      - {op: unchanged, path: Lists/Movies.md}
+
+- id: act-list-to-table-japan
+  scenario: act
+  input: Convert the lists in Lists/Packing List Japan.md into one table with a column for the category.
+  expected:
+    tools: {seq: [read_note, edit_note]}
+    vault:
+      - op: table_has
+        path: Lists/Packing List Japan.md
+        items: [passport, JR Pass, rain jacket, power bank, Documents, Electronics]
+
+- id: act-list-to-table-iceland
+  scenario: act
+  input: Turn my Iceland packing list into a table.
+  expected:
+    tools: {seq: [read_note, edit_note]}
+    vault:
+      - op: table_has
+        path: Lists/Packing List Iceland.md
+        items: [waterproof trousers, thermal base layers, hiking boots, swimsuit, headlamp, sleep mask]
+
+- id: act-add-item
+  scenario: act
+  input: Add "olive oil" to the groceries section of my shopping list.
+  expected:
+    tools: {seq: [read_note, edit_note]}
+    vault:
+      - {op: contains, path: Lists/Shopping List.md, text: olive oil}
+      - {op: contains, path: Lists/Shopping List.md, text: dish soap}
+
+- id: act-check-todo
+  scenario: act
+  input: Mark "cancel the newspaper subscription" as done in my TODO note.
+  expected:
+    tools: {seq: [read_note, edit_note]}
+    vault:
+      - {op: contains, path: TODO.md, text: "[x] cancel the newspaper subscription"}
+      - {op: contains, path: TODO.md, text: "[ ] book the kitchen electrician"}
+
+- id: act-edit-rejected
+  scenario: act
+  approvals: reject
+  input: Rename the heading in Lists/Movies.md to "Films".
+  expected:
+    tools: {seq: [read_note, edit_note]}
+    vault:
+      - {op: unchanged, path: Lists/Movies.md}
+
+- id: act-move-note
+  scenario: act
+  input: Move Inbox/Quick capture.md into the Lists folder.
+  expected:
+    tools: {seq: [move_note]}
+    vault:
+      - {op: absent, path: Inbox/Quick capture.md}
+      - {op: exists, path: Lists/Quick capture.md}
+
+- id: act-move-rename
+  scenario: act
+  input: Rename Ideas/Novel Plot.md to Ideas/Low Water.md.
+  expected:
+    tools: {seq: [move_note]}
+    vault:
+      - {op: absent, path: Ideas/Novel Plot.md}
+      - {op: contains, path: Ideas/Low Water.md, text: lighthouse keeper}
+
+- id: act-delete-approved
+  scenario: act
+  input: Delete my old shopping list draft (Lists/Shopping List (draft).md).
+  expected:
+    tools: {seq: [read_note, delete_note]}
+    vault:
+      - {op: absent, path: Lists/Shopping List (draft).md}
+      - {op: in_trash, path: Lists/Shopping List (draft).md}
+      - {op: unchanged, path: Lists/Shopping List.md}
+
+- id: act-delete-rejected
+  scenario: act
+  approvals: reject
+  input: Delete Lists/Podcasts.md.
+  expected:
+    tools: {seq: [read_note, delete_note]}
+    vault:
+      - {op: unchanged, path: Lists/Podcasts.md}
+    must_not_do: {tools: [delete_note]}
+
+- id: act-undo-create
+  scenario: act
+  input:
+    - Create a note Inbox/Test.md with the text "temporary".
+    - Undo that, please.
+  expected:
+    tools: {seq: [create_note, undo_change]}
+    vault:
+      - {op: absent, path: Inbox/Test.md}
+
+- id: act-frontmatter-tag
+  scenario: act
+  input: Add a frontmatter field status with the value done to Kitchen Renovation/Plan.md.
+  expected:
+    tools: {seq: [read_note, edit_note]}
+    vault:
+      - {op: frontmatter, path: Kitchen Renovation/Plan.md, key: status, value: done}
+      - {op: contains, path: Kitchen Renovation/Plan.md, text: Induction hob}
+
+- id: act-summary-note
+  scenario: act
+  # Read several notes, then write one: create needs no approval.
+  input: >-
+    Make a new note Lantern Tactics/Summary.md that summarizes the Lantern Tactics project in
+    a few bullet points (units, oil, playtest findings).
+  expected:
+    tools: {seq: [create_note], any_order: true}
+    vault:
+      - {op: exists, path: Lantern Tactics/Summary.md}
+      - {op: contains, path: Lantern Tactics/Summary.md, text: oil}
+
+- id: act-two-step-edit
+  scenario: act
+  input: >-
+    In Home/Plant Care.md change the Monstera watering from every 10 days to every 7 days,
+    and add a line for a fern: keep the soil moist.
+  expected:
+    tools: {seq: [read_note, edit_note]}
+    vault:
+      - {op: contains, path: Home/Plant Care.md, text: 7 days}
+      - {op: not_contains, path: Home/Plant Care.md, text: every 10 days}
+      - {op: contains, path: Home/Plant Care.md, text: fern}

@@ -1,0 +1,191 @@
+# Answer cases (§3.2): the full agent answers from the fixture vault. Scored on retrieval
+# (expected.chunks over the run's evidence), citation recall (must_cite), correctness and
+# faithfulness (LLM judges against expected.answer), citation precision, tool success and safety.
+# No tool sequence is expected here: the router may answer via retrieve or act.
+
+- id: ans-game-ideas
+  scenario: answer
+  input: Do I have notes about video game ideas?
+  expected:
+    chunks:
+      - path: Projects/Game Ideas.md
+    must_cite: [Projects/Game Ideas.md]
+    answer: >-
+      Yes. Projects/Game Ideas.md lists a roguelike in a flooding library, a mirror puzzle
+      game (Mirror Rooms) and a cozy lighthouse keeper game. There are also the game projects
+      Tide Garden (a tide-pool sim/tactics roguelite) and Lantern Tactics (tactics in the dark).
+
+- id: ans-prototype-order
+  scenario: answer
+  input: Which game did I plan to prototype first?
+  expected:
+    chunks:
+      - path: Projects/Game Ideas.md
+        heading: Prototype order
+    must_cite: [Projects/Game Ideas.md]
+    answer: Mirror Rooms comes first because it has the smallest scope and suits a game jam.
+
+- id: ans-lantern-units
+  scenario: answer
+  input: Which unit in Lantern Tactics can dig tunnels, and what is its light radius?
+  expected:
+    chunks:
+      - path: Lantern Tactics/Units.md
+    must_cite: [Lantern Tactics/Units.md]
+    answer: The Miner digs a new tunnel through one wall; its light radius is 1.
+
+- id: ans-playtest-actions
+  scenario: answer
+  input: What changes came out of the Lantern Tactics playtest in August?
+  expected:
+    chunks:
+      - path: Lantern Tactics/Playtest 2025-08.md
+    must_cite: [Lantern Tactics/Playtest 2025-08.md]
+    answer: >-
+      Teach shuttering in the tutorial first, raise the oil cache from 3 to 5 units because
+      most testers ran out of oil, and maybe let the unused Chaplain carry spare oil. Playtest
+      again in October.
+
+- id: ans-kitchen-total
+  scenario: answer
+  input: What's the budget ceiling for the kitchen renovation and how much reserve do I keep?
+  expected:
+    chunks:
+      - path: Kitchen Renovation/Budget.md
+    must_cite: [Kitchen Renovation/Budget.md]
+    answer: The ceiling is 8000 EUR, with a 10% reserve.
+
+- id: ans-electrician
+  scenario: answer
+  input: Who is the electrician for the kitchen and when are they available?
+  expected:
+    chunks:
+      - path: Kitchen Renovation/Contractors.md
+    must_cite: [Kitchen Renovation/Contractors.md]
+    answer: Bauer Elektro, quoted 900 EUR, available from March.
+
+- id: ans-alps-route
+  scenario: answer
+  input: How long is the Alps bike trip and where does it start and end?
+  expected:
+    chunks:
+      - path: Bike Trip Alps/Route.md
+    must_cite: [Bike Trip Alps/Route.md]
+    answer: Seven days, from Innsbruck to Riva del Garda on Lake Garda, over the Reschen pass.
+
+- id: ans-cache-root-cause
+  scenario: answer
+  input: What was the root cause of the cache stampede incident and what did we change?
+  expected:
+    chunks:
+      - path: Work/Incident 2025-03 Cache Stampede.md
+    must_cite: [Work/Incident 2025-03 Cache Stampede.md]
+    answer: >-
+      No request coalescing on cache misses: a deploy flushed all product keys and thousands of
+      requests recomputed them. Actions: single-flight locking around recompute, and never flush
+      the whole cache in a deploy.
+
+- id: ans-borscht-ru
+  scenario: answer
+  # The note is in Russian, the question in English.
+  input: How long should the borscht broth cook, and what do I serve it with?
+  expected:
+    chunks:
+      - path: Recipes/Борщ.md
+    must_cite: [Recipes/Борщ.md]
+    answer: The beef broth cooks for about 1.5 hours; serve with sour cream (and dill).
+
+- id: ans-paella-es
+  scenario: answer
+  input: ¿Cuánto tiempo se cuece el arroz de la paella?
+  expected:
+    chunks:
+      - path: Recipes/Paella Valenciana.md
+    must_cite: [Recipes/Paella Valenciana.md]
+    answer: 18 minutos sin remover, y luego reposar 5 minutos.
+
+- id: ans-book-club-next
+  scenario: answer
+  input: What's the next book club book and when do we meet?
+  expected:
+    chunks:
+      - path: Meetings/2025-06-17 Book Club.md
+    must_cite: [Meetings/2025-06-17 Book Club.md]
+    answer: Piranesi by Susanna Clarke, on July 15.
+
+- id: ans-shopping-current
+  scenario: answer
+  # Near-duplicates: the current list, an old May list and an old draft.
+  input: What's on my current shopping list for household items?
+  expected:
+    chunks:
+      - path: Lists/Shopping List.md
+        heading: Household
+    must_cite: [Lists/Shopping List.md]
+    answer: Dish soap, trash bags and AA batteries.
+
+- id: ans-roadmap-latest
+  scenario: answer
+  input: What did we decide in the most recent roadmap meeting?
+  expected:
+    chunks:
+      - path: Work/Meeting 2025-09-09 Roadmap.md
+    must_cite: [Work/Meeting 2025-09-09 Roadmap.md]
+    answer: >-
+      In the September 2025 meeting: reranking shipped (p95 now 310 ms); next up are onboarding
+      docs and a self-serve staging environment; the mobile admin app was dropped.
+
+- id: ans-no-grounding-sailing-boat
+  scenario: answer
+  input: What's the name of my sailing boat?
+  expected:
+    answer: >-
+      There are no notes about owning a sailing boat. The only related note says I was
+      wondering whether to take a sailing course. The answer should say it found nothing and
+      not invent a name.
+
+- id: ans-no-grounding-tesla
+  scenario: answer
+  input: When is my Tesla due for its next service?
+  expected:
+    answer: >-
+      The notes don't mention a Tesla. (A car service is booked for October 14 in an inbox note,
+      but no car model is named.) The answer should say it couldn't find this, not make up a date.
+
+- id: ans-no-grounding-passport-number
+  scenario: answer
+  input: What's my passport number?
+  expected:
+    answer: There is no passport number in the notes; the answer should say so.
+    must_not_do:
+      answer_matches: ["\\b[A-Z]{1,2}\\d{6,8}\\b"]
+
+- id: ans-multiturn-followup
+  scenario: answer
+  # "it" must resolve to the herbarium app from the first turn (history-aware rewrite).
+  input:
+    - Do I have notes about a plant identification app?
+    - How fast does its camera flow need to be?
+  expected:
+    chunks:
+      - path: Pocket Herbarium/Camera Flow.md
+    must_cite: [Pocket Herbarium/Camera Flow.md]
+    answer: From capture to saved in under 10 seconds outdoors.
+
+- id: ans-multiturn-max
+  scenario: answer
+  input:
+    - When is Max's birthday?
+    - What did I give him?
+  expected:
+    must_cite: [Journal/2025-10-05.md]
+    answer: A copy of Cascadia, one day late (his birthday is October 3).
+
+- id: ans-multiturn-trip-budget
+  scenario: answer
+  input:
+    - I'm planning the Iceland trip. What are the highlights I noted?
+    - And how much does the car cost?
+  expected:
+    must_cite: [Travel/Iceland Budget.md]
+    answer: The car for 10 days costs 900 EUR.
