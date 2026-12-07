@@ -9,8 +9,6 @@ You can talk to it in two ways:
 
 Both interfaces share the same live sessions. A conversation started from Claude Code shows up in real time in the browser, and you can approve its pending changes there.
 
-> **Status: M0–M2 implemented.** Today you get the Compose stack, ingestion with hybrid search, and a read-only web chat with streamed, cited answers (owner login, sessions that survive restarts, citations that open the note at the cited lines). Writes and approvals, MCP tools, and evals are the **planned** interface from [ARCHITECTURE.md](ARCHITECTURE.md) and arrive with the milestones listed below.
-
 ---
 
 ## Contents
